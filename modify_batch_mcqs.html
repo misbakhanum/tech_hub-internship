@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Modify MCQs for Batch</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        h1 {
+            margin-bottom: 20px;
+        }
+        form {
+            max-width: 900px;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .section h2 {
+            margin-bottom: 10px;
+        }
+        .question-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        .question-list li {
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background: #f9f9f9;
+        }
+        .submit-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .back-link {
+            margin-top: 20px;
+            display: inline-block;
+        }
+        .reorder-btn {
+            cursor: pointer;
+            margin-left: 10px;
+            padding: 2px 6px;
+            font-size: 14px;
+        }
+        .option-list {
+            list-style: none;
+            padding-left: 20px;
+            margin-top: 5px;
+        }
+        .option-list li {
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+        .option-label {
+            font-weight: bold;
+            margin-right: 8px;
+            width: 40px;
+            display: inline-block;
+        }
+        .option-list li input.option-label-input {
+            width: 30px;
+            font-size: 1rem;
+            margin-right: 8px;
+            text-align: center;
+        }
+        .option-list li input.option-text {
+            flex-grow: 1;
+            font-size: 1rem;
+            padding: 2px 6px;
+            margin-right: 8px;
+        }
+        .mode-selection {
+            margin-bottom: 20px;
+        }
+        .mode-selection label {
+            margin-right: 20px;
+            font-weight: normal;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Modify MCQs for Batch: {{ batch.name }}</h1>
+    <div class="mode-selection">
+        <label><strong>Apply mode to all questions:</strong></label>
+        <label><input type="radio" name="apply_mode_all" value="change_id"> Change Question ID</label>
+        <label><input type="radio" name="apply_mode_all" value="change_options"> Change Options Only</label>
+        <label><input type="radio" name="apply_mode_all" value="change_both" checked> Change Both</label>
+    </div>
+    <form method="POST" id="modifyForm">
+        <input type="hidden" name="batch_id" value="{{ batch.id }}">
+        <div class="section">
+            <h2>MCQs</h2>
+            <ul class="question-list" id="mcqList">
+                {% for mcq in all_mcqs %}
+                <li data-mcq-id="{{ mcq.id }}">
+                    <label>
+                        <input type="checkbox" name="mcq_ids" value="{{ mcq.id }}"
+                        {% if mcq.id in assigned_mcq_ids %}checked{% endif %}>
+                        <strong>Q{{ loop.index }}:</strong>
+                        <input type="number" min="1" name="mcq_new_id_{{ mcq.id }}" value="{{ loop.index }}" style="width: 60px; font-size: 1rem; margin-left: 10px;" title="Set new question ID">
+<input type="text" name="mcq_question_{{ mcq.id }}" value="{{ mcq.question }}" style="width: 50%; font-size: 1rem; margin-left: 10px;">
+                    </label>
+                    <ul class="option-list" data-mcq-id="{{ mcq.id }}">
+                        {% set option_keys = ['a', 'b', 'c', 'd'] %}
+                        {% for option_text in mcq.options_list %}
+                        <li data-option="{{ option_keys[loop.index0] }}">
+                            <input type="text" class="option-label-input" name="mcq_option_label_{{ mcq.id }}_{{ option_keys[loop.index0] }}" value="{{ option_keys[loop.index0] }}" maxlength="2" />
+                            <input type="text" class="option-text" name="mcq_option_text_{{mcq.id}}_{{option_keys[loop.index0]}}" value="{{ option_text | replace(option_keys[loop.index0] ~ '. ', '') }}" />
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </li>
+                {% else %}
+                <li>No MCQs available.</li>
+                {% endfor %}
+            </ul>
+        </div>
+        <button type="submit" class="submit-btn">Update MCQs</button>
+        <a href="{{ url_for('assign_questions_to_batch', batch_id=batch.id) }}" class="submit-btn" style="margin-left: 10px; background-color: green; color: white; text-decoration: none; padding: 10px 20px; display: inline-block;">Save</a>
+    </form>
+    {% if show_done_button %}
+    <form method="GET" action="{{ url_for('assign_questions_to_batch', batch_id=batch.id) }}">
+        <button type="submit" class="submit-btn" style="background-color: red; color: white;">Done</button>
+    </form>
+    {% endif %}
+    <script>
+        function moveUp(button) {
+            const li = button.parentElement;
+            const prev = li.previousElementSibling;
+            if (prev) {
+                li.parentNode.insertBefore(li, prev);
+                updateQuestionNumbers();
+            }
+        }
+
+        function moveDown(button) {
+            const li = button.parentElement;
+            const next = li.nextElementSibling;
+            if (next) {
+                li.parentNode.insertBefore(next, li);
+                updateQuestionNumbers();
+            }
+        }
+
+        function updateQuestionNumbers() {
+            const mcqList = document.getElementById('mcqList');
+            const items = mcqList.querySelectorAll('li[data-mcq-id]');
+            items.forEach((item, index) => {
+                const label = item.querySelector('label strong');
+                if (label) {
+                    label.textContent = 'Q' + (index + 1) + ':';
+                }
+            });
+        }
+
+        // New function to reorder questions based on input value change
+        function reorderQuestion(event) {
+            const input = event.target;
+            const newPosition = parseInt(input.value);
+            if (isNaN(newPosition) || newPosition < 1) {
+                return;
+            }
+            const li = input.closest('li[data-mcq-id]');
+            const mcqList = document.getElementById('mcqList');
+            const items = Array.from(mcqList.querySelectorAll('li[data-mcq-id]'));
+            const currentIndex = items.indexOf(li);
+            const targetIndex = Math.min(newPosition - 1, items.length - 1);
+
+            if (currentIndex === targetIndex) {
+                return;
+            }
+
+            // Remove the item from current position
+            mcqList.removeChild(li);
+
+            // Insert the item at the target position
+            if (targetIndex >= items.length - 1) {
+                mcqList.appendChild(li);
+            } else {
+                mcqList.insertBefore(li, items[targetIndex]);
+            }
+
+            updateQuestionNumbers();
+
+            // Update all order input values to match new order
+            const updatedItems = mcqList.querySelectorAll('li[data-mcq-id]');
+            updatedItems.forEach((item, index) => {
+                const orderInput = item.querySelector('input[type="number"][name^="mcq_new_id_"]');
+                if (orderInput) {
+                    orderInput.value = index + 1;
+                }
+            });
+        }
+
+        // Attach event listeners to order inputs
+        document.querySelectorAll('input[type="number"][name^="mcq_new_id_"]').forEach(input => {
+            input.addEventListener('change', reorderQuestion);
+        });
+
+        // Function to toggle input fields based on apply mode
+        function toggleInputsByApplyMode() {
+            const applyMode = document.querySelector('input[name="apply_mode_all"]:checked').value;
+            const mcqList = document.getElementById('mcqList');
+            const items = mcqList.querySelectorAll('li[data-mcq-id]');
+
+            items.forEach(item => {
+                const orderInput = item.querySelector('input[type="number"][name^="mcq_new_id_"]');
+                const questionInput = item.querySelector('input[name^="mcq_question_"]');
+                const optionInputs = item.querySelectorAll('input.option-label-input, input.option-text');
+
+                if (applyMode === 'change_id') {
+                    // Enable order input, disable question and options
+                    orderInput.disabled = false;
+                    questionInput.disabled = true;
+                    optionInputs.forEach(input => input.disabled = true);
+                } else if (applyMode === 'change_options') {
+                    // Disable order and question inputs, enable options
+                    orderInput.disabled = true;
+                    questionInput.disabled = true;
+                    optionInputs.forEach(input => input.disabled = false);
+                } else { // change_both
+                    // Enable all inputs
+                    orderInput.disabled = false;
+                    questionInput.disabled = false;
+                    optionInputs.forEach(input => input.disabled = false);
+                }
+            });
+        }
+
+        // Attach event listeners to apply mode radio buttons
+        document.querySelectorAll('input[name="apply_mode_all"]').forEach(radio => {
+            radio.addEventListener('change', toggleInputsByApplyMode);
+        });
+
+        // Initialize input states on page load
+        window.addEventListener('DOMContentLoaded', toggleInputsByApplyMode);
+
+        document.getElementById('modifyForm').addEventListener('submit', function(event) {
+            const mcqList = document.getElementById('mcqList');
+            const mcqItems = mcqList.querySelectorAll('li[data-mcq-id]');
+
+            // Collect data for each MCQ
+            const mcqsData = [];
+
+            mcqItems.forEach((item, index) => {
+                const mcqId = item.getAttribute('data-mcq-id');
+                const questionTextElement = item.querySelector('input[name="mcq_question_' + mcqId + '"]');
+                const options = [];
+                const optionList = item.querySelector('ul.option-list');
+                const optionItems = optionList.querySelectorAll('li');
+
+                optionItems.forEach(optItem => {
+                    const labelInput = optItem.querySelector('input.option-label-input');
+                    const textInput = optItem.querySelector('input.option-text');
+                    const label = labelInput.value.trim().toLowerCase();
+                    const text = textInput.value.trim();
+                    options.push({ label, text });
+                });
+
+                mcqsData.push({
+                    mcqId: mcqId,
+                    order: index + 1,
+                    question: questionTextElement ? questionTextElement.value.trim() : '',
+                    options: options
+                });
+            });
+
+            // Create a single hidden input for all MCQs data
+            const mcqsDataInput = document.createElement('input');
+            mcqsDataInput.type = 'hidden';
+            mcqsDataInput.name = 'mcqs_data';  // Name the input
+            mcqsDataInput.value = JSON.stringify(mcqsData); // Store the array as JSON
+            this.appendChild(mcqsDataInput);
+        });
+    </script>
+    <script>
+        document.querySelectorAll('input[name="apply_mode_all"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const selectedValue = this.value;
+            });
+        });
+    </script>
+</body>
+</html>

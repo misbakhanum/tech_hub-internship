@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Assign Questions to Batch</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        h1 {
+            margin-bottom: 20px;
+        }
+        form {
+            max-width: 900px;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .section h2 {
+            margin-bottom: 10px;
+        }
+        .question-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        .question-list li {
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background: #f9f9f9;
+        }
+        .submit-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .back-link {
+            margin-top: 20px;
+            display: inline-block;
+        }
+        .reorder-btn {
+            cursor: pointer;
+            margin-left: 10px;
+            padding: 2px 6px;
+            font-size: 14px;
+        }
+        .option-list {
+            list-style: none;
+            padding-left: 20px;
+            margin-top: 5px;
+        }
+        .option-list li {
+            margin-bottom: 5px;
+        }
+        .mode-selection {
+            margin-bottom: 20px;
+        }
+        .mode-selection label {
+            margin-right: 20px;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        input[type="text"].readonly {
+            background-color: #e9ecef;
+            border: 1px solid #ced4da;
+            color: #495057;
+            font-size: medium;
+        }
+    </style>
+</head>
+<body>
+    <h1>Assign Questions to Batch: {{ batch.name }}</h1>
+    <form method="POST" id="assignForm">
+        <input type="hidden" name="batch_id" value="{{ batch.id }}">
+        <div class="section">
+            <h2>Coding Questions</h2>
+            <ul class="question-list">
+                {% for question in all_coding_questions %}
+                <li>
+                    <label>
+                        <input type="checkbox" name="coding_question_ids" value="{{ question.id }}"
+                        {% if question.id in assigned_coding_question_ids %}checked{% endif %}>
+                        {{ question.title }}
+                    </label>
+                </li>
+                {% else %}
+                <li>No coding questions available.</li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="section">
+            <h2>MCQs</h2>
+            <ul class="question-list">
+                {% for mcq in all_mcqs %}
+                <li>
+                    <label>
+                        <input type="checkbox" name="mcq_ids" value="{{ mcq.id }}"
+                        {% if mcq.id in assigned_mcq_ids %}checked{% endif %}>
+                        {{ mcq.question }}
+                    </label>
+                </li>
+                {% else %}
+                <li>No MCQs available.</li>
+                {% endfor %}
+            </ul>
+        </div>
+        <button type="submit" class="submit-btn">Update Questions</button>
+    </form>
+    <a href="{{ url_for('assign_batch_timings', batch_id=batch.id) }}" class="back-link">Back to Assign Batch Timings</a>
+    <a href="{{ url_for('modify_batch_mcqs', batch_id=batch.id) }}" class="submit-btn" style="margin-left: 20px; display: inline-block; text-decoration: none; padding: 10px 20px; background-color: #007bff; color: white; border-radius: 4px;">Modify MCQs</a>
+
+<script>
+function moveUp(button) {
+    const li = button.parentElement;
+    const prev = li.previousElementSibling;
+    if (prev) {
+        li.parentNode.insertBefore(li, prev);
+        updateQuestionNumbers();
+    }
+}
+
+function moveDown(button) {
+    const li = button.parentElement;
+    const next = li.nextElementSibling;
+    if (next) {
+        li.parentNode.insertBefore(next, li);
+        updateQuestionNumbers();
+    }
+}
+
+function updateQuestionNumbers() {
+    const mcqList = document.getElementById('mcqList');
+    const items = mcqList.querySelectorAll('li[data-mcq-id]');
+    items.forEach((item, index) => {
+        const label = item.querySelector('label strong');
+        if (label) {
+            label.textContent = 'Q' + (index + 1) + ':';
+        }
+    });
+}
+
+function moveOptionUp(button) {
+    const li = button.parentElement;
+    const prev = li.previousElementSibling;
+    if (prev) {
+        li.parentNode.insertBefore(li, prev);
+    }
+}
+
+function moveOptionDown(button) {
+    const li = button.parentElement;
+    const next = li.nextElementSibling;
+    if (next) {
+        li.parentNode.insertBefore(next, li);
+    }
+}
+
+function updateReorderButtons() {
+    const mode = document.querySelector('input[name="reorder_mode"]:checked').value;
+    const questionMoveButtons = document.querySelectorAll('.question-move-btn');
+    const optionMoveButtons = document.querySelectorAll('.option-move-btn');
+    const questionTextInputs = document.querySelectorAll('.question-text');
+    const optionInputs = document.querySelectorAll('.option-input');
+    if (mode === 'options_only') {
+        questionMoveButtons.forEach(btn => btn.disabled = true);
+        optionMoveButtons.forEach(btn => btn.disabled = false);
+        questionTextInputs.forEach(input => {
+            input.readOnly = true;
+            input.classList.add('readonly');
+        });
+        optionInputs.forEach(input => {
+            input.readOnly = false;
+            input.classList.remove('readonly');
+        });
+    } else if (mode === 'questions_only') {
+        questionMoveButtons.forEach(btn => btn.disabled = false);
+        optionMoveButtons.forEach(btn => btn.disabled = true);
+        questionTextInputs.forEach(input => {
+            input.readOnly = false;
+            input.classList.remove('readonly');
+        });
+        optionInputs.forEach(input => {
+            input.readOnly = true;
+            input.classList.add('readonly');
+        });
+    } else if (mode === 'both') {
+        questionMoveButtons.forEach(btn => btn.disabled = false);
+        optionMoveButtons.forEach(btn => btn.disabled = false);
+        questionTextInputs.forEach(input => {
+            input.readOnly = false;
+            input.classList.remove('readonly');
+        });
+        optionInputs.forEach(input => {
+            input.readOnly = false;
+            input.classList.remove('readonly');
+        });
+    }
+}
+document.querySelectorAll('input[name="reorder_mode"]').forEach(radio => {
+    radio.addEventListener('change', updateReorderButtons);
+});
+updateReorderButtons();
+</script>
+</body>
+</html>

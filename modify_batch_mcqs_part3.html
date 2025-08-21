@@ -1,0 +1,52 @@
+<script>
+    document.querySelectorAll('.update-mcq-btn').forEach(function (updateButton) {
+        updateButton.addEventListener('click', function () {
+            const mcqId = this.getAttribute('data-mcq-id');
+            const optionList = document.getElementById(`mcq_option_list_${mcqId}`);
+            const options = [];
+
+            const tempOptions = [];
+
+            // Collect options from UI
+            optionList.querySelectorAll('li').forEach(optLi => {
+                const labelInput = optLi.querySelector('input.option-label-input');
+                const textInput = optLi.querySelector('input.option-text');
+                let label = labelInput ? labelInput.value.trim().toLowerCase() : '';
+                let text = textInput ? textInput.value.trim() : '';
+                if (label && text) {
+                    tempOptions.push({ label, text });
+                }
+            });
+
+            // Sort by label (a, b, c, d)
+            tempOptions.sort((a, b) => a.label.localeCompare(b.label));
+
+            // Clear existing UI list
+            optionList.innerHTML = '';
+
+            // Rebuild UI list and save to options array
+            tempOptions.forEach((opt) => {
+                options.push(opt); // for hidden input saving
+
+                const li = document.createElement('li');
+                li.classList.add('mb-2');
+
+                li.innerHTML = `
+                    <input type="text" class="option-label-input" value="${opt.label}" placeholder="Label (e.g. a)">
+                    <input type="text" class="option-text" value="${opt.text}" placeholder="Option Text">
+                `;
+
+                optionList.appendChild(li);
+            });
+
+            // Update hidden input for form submission
+            document.getElementById(`mcq_options_${mcqId}`).value = JSON.stringify(options);
+
+            // Submit the entire form to save changes
+            document.getElementById('mcq_form').submit();
+        });
+    });
+</script>
+
+</body>
+</html>

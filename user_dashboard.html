@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            padding: 30px;
+        }
+        .dashboard {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .batch-display {
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        .test-boxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+        .test-box {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            width: 300px;
+            background-color: #fff;
+            box-shadow: 0 0 8px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between; /* Pushes content to top and button to bottom */
+        }
+        .test-box.current-test {
+            border-color: #007bff;
+            box-shadow: 0 0 12px rgba(0, 123, 255, 0.2);
+        }
+        .test-box.past-test {
+            opacity: 0.8;
+        }
+        .test-box h3 {
+            margin-top: 0;
+            color: #333;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+        .test-info {
+            font-size: 0.95rem;
+            color: #555;
+            margin-bottom: 10px;
+        }
+        .test-info strong {
+            color: #333;
+        }
+        .start-test-button {
+            display: block;
+            width: 100%;
+            padding: 10px 15px;
+            margin-top: 15px; /* Space above the button */
+            border: none;
+            border-radius: 5px;
+            background-color: #28a745;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .start-test-button:hover:not(:disabled) {
+            background-color: #218838;
+        }
+        .start-test-button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .flash-messages {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .flash-messages li {
+            padding: 10px 20px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .flash-messages .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .flash-messages .warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        .flash-messages .danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <h2>Welcome, {{ user.username }}!</h2>
+        <div class="batch-display">Your Batch: {{ user.batch.name if user.batch else 'No batch assigned' }}</div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flash-messages">
+                    {% for category, message in messages %}
+                        <li class="{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <h3>Current Test</h3>
+        {% if current_test_timing %} {# Use current_test_timing here #}
+        <div class="test-box current-test">
+            <h3>{{ current_test_timing.test_title if current_test_timing.test_title else 'No Title' }}</h3>
+            <div class="test-info">
+                <strong>Date:</strong> {{ current_test_timing.test_start_time.strftime('%Y-%m-%d') if current_test_timing.test_start_time else 'N/A' }}<br>
+                <strong>Start Time:</strong> {{ current_test_timing.test_start_time.strftime('%I:%M %p') if current_test_timing.test_start_time else 'N/A' }}<br>
+                <strong>End Time:</strong> {{ current_test_timing.test_end_time.strftime('%I:%M %p') if current_test_timing.test_end_time else 'N/A' }}
+            </div>
+            <div class="test-info">
+                <strong>Status:</strong> {{ current_test_status }}
+            </div>
+            {# The "Start Test" button is enabled only if test_active_for_button is True #}
+            {% if test_active_for_button %}
+            <form method="GET" action="{{ url_for('start_test') }}">
+                <button type="submit" class="start-test-button">Start Test</button>
+            </form>
+            {% else %}
+            <button type="button" class="start-test-button" disabled>
+                {{ current_test_status }}
+            </button>
+            {% endif %}
+        </div>
+        {% else %}
+        <p>No current active test.</p>
+        {% endif %}
+
+        <h3>Past Tests</h3>
+        {% if past_tests %}
+        <div class="test-boxes">
+        {% for item in past_tests %}
+        <div class="test-box past-test">
+            <h3>{{ item.test_timing.test_title if item.test_timing.test_title else 'No Title' }}</h3>
+            <div class="test-info">
+                Start: {{ item.test_timing.test_start_time.strftime('%I:%M %p, %Y-%m-%d') if item.test_timing.test_start_time else 'N/A' }}<br>
+                End: {{ item.test_timing.test_end_time.strftime('%I:%M %p, %Y-%m-%d') if item.test_timing.test_end_time else 'N/A' }}
+            </div>
+            <div class="test-info">
+                Status: {{ item.status }}
+            </div>
+            {# Add score display if available in item.test_timing or a related result #}
+            {# {% if item.result_score is not none %}
+            <div class="test-info">
+                Score: {{ item.result_score }} / {{ item.total_score }}
+            </div>
+            {% endif %} #}
+<form method="GET" action="{{ url_for('results', batch_id=item.test_timing.batch_id) }}"> {# Adjust to view results for specific timing #}
+    <button type="submit" class="start-test-button">View Results</button>
+</form>
+        </div>
+        {% endfor %}
+        </div>
+        {% else %}
+        <p>No past tests found.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

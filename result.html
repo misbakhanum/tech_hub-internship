@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Result - {% if missed_test %}N/A{% else %}{{ batch.test_title or batch.name }}{% endif %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            padding: 30px;
+        }
+        .result-container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .result-box {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: #fff;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+        }
+        .result-title {
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .result-info {
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .missed {
+            color: red;
+            font-weight: bold;
+            text-align: center;
+        }
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1rem;
+            color: #007bff;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="result-container">
+        <h1>Test Result for {{ user.name }}</h1>
+        {% if missed_test %}
+            <div class="result-box missed">
+                You missed the test "{{ batch.test_title or batch.name }}".<br>
+                Rank: N/A<br>
+                Score: N/A
+            </div>
+        {% else %}
+            <div class="result-box">
+                <div class="result-title">{{ batch.test_title or batch.name }}</div>
+                <div class="result-info">Test Date: {{ batch.test_end_time.strftime('%Y-%m-%d %H:%M') if batch.test_end_time else 'N/A' }}</div>
+                <div class="result-info">Total Marks: {{ total_marks }}</div>
+                <div class="result-info">Rank: {{ rank }} / {{ total_users }}</div>
+            </div>
+        {% endif %}
+        <a href="{{ url_for('results') }}" class="back-link">Back to Results List</a>
+        <a href="{{ url_for('user_dashboard') }}" class="back-link">Back to Dashboard</a>
+    </div>
+</body>
+</html>

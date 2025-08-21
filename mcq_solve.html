@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MCQ Solve</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            padding: 30px;
+            display: flex;
+        }
+        .side-panel {
+            width: 100px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin-right: 20px;
+            height: fit-content;
+            border: 1px solid #ccc;
+        }
+        .question-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+        .question-list li {
+            margin-bottom: 8px;
+        }
+        .question-number {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            margin: 4px;
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            color: black;
+            text-decoration: none;
+            border: 1px solid transparent;
+            font-weight: bold;
+            font-size: 1rem;
+            user-select: none;
+        }
+        .question-number.answered {
+            background-color: #28a745;
+            color: white;
+        }
+        .question-number.skipped, .question-number.unanswered {
+            background-color: #6f42c1;
+            color: white;
+        }
+        .question-number.review {
+            background-color: #dc3545;
+            color: white;
+        }
+        .question-number.current-question {
+            border: 2px solid #007bff;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            text-align: center;
+            flex-grow: 1;
+        }
+        h2 {
+            margin-bottom: 20px;
+        }
+        form {
+            margin-top: 20px;
+            text-align: left;
+        }
+        ul.options {
+            list-style-type: none;
+            padding: 0;
+        }
+        ul.options li {
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        ul.options li label {
+            display: block;
+            padding: 10px 15px;
+            cursor: pointer;
+            user-select: none;
+        }
+        ul.options li input[type="radio"] {
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        ul.options li input[type="checkbox"] {
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        .navigation-buttons {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-prev, .btn-next, .btn-skip, .btn-submit, .btn-review {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .btn-prev:hover, .btn-next:hover, .btn-skip:hover, .btn-submit:hover, .btn-review:hover {
+            background: #0056b3;
+        }
+        .btn-prev {
+            order: 1;
+            margin-right: auto;
+        }
+        .btn-skip {
+            order: 2;
+            margin: 0 auto;
+        }
+        .btn-review {
+            order: 3;
+            margin: 0 auto;
+            background-color: #dc3545;
+        }
+        .btn-submit {
+            order: 4;
+            margin-left: auto;
+        }
+        .btn-next {
+            order: 5;
+            margin-left: auto;
+        }
+        .feedback {
+            margin-top: 15px;
+            font-size: 1.2rem;
+        }
+        .correct {
+            color: green;
+        }
+        .incorrect {
+            color: red;
+        }
+        a.back-link {
+            display: inline-block;
+            margin-top: 25px;
+            text-decoration: none;
+            color: #007bff;
+        }
+        a.back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="side-panel">
+        <ul class="question-list">
+            {% for i in range(total) %}
+                {% set status = mcq_status[i] %}
+                <li>
+                    <a href="{{ url_for('mcq_solve_user', index=i) }}" class="question-number
+                        {% if status == 'answered' %} answered
+                        {% elif status == 'skipped' %} skipped
+                        {% elif status == 'review' %} review
+                        {% else %} unanswered
+                        {% endif %}
+                        {% if i == index %} current-question {% endif %}
+                    ">
+                        {{ i + 1 }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="container">
+        <h2>Question {{ index + 1 }} of {{ total }}</h2>
+        <form method="POST">
+            <p><strong>{{ mcq.question }}</strong></p>
+            <p><em>Marks: {{ mcq.marks }}</em></p>
+            <ul class="options">
+                <li>
+                    <label>
+                        <input type="checkbox" name="answer" value="{{ mcq.option_a }}"
+                            {% if mcq.option_a in (mcq_answers[index] or '') %}checked{% endif %}>
+                        {{ mcq.option_a }}
+                    </label>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox" name="answer" value="{{ mcq.option_b }}"
+                            {% if mcq.option_b in (mcq_answers[index] or '') %}checked{% endif %}>
+                        {{ mcq.option_b }}
+                    </label>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox" name="answer" value="{{ mcq.option_c }}"
+                            {% if mcq.option_c in (mcq_answers[index] or '') %}checked{% endif %}>
+                        {{ mcq.option_c }}
+                    </label>
+                </li>
+                <li>
+                    <label>
+                        <input type="checkbox" name="answer" value="{{ mcq.option_d }}"
+                            {% if mcq.option_d in (mcq_answers[index] or '') %}checked{% endif %}>
+                        {{ mcq.option_d }}
+                    </label>
+                </li>
+            </ul>
+            <div class="navigation-buttons">
+                {% if index > 0 %}
+                    <button type="submit" name="prev" class="btn-prev">Previous</button>
+                {% endif %}
+                {% if index < total - 1 %}
+                    <button type="submit" name="next" class="btn-next">Next</button>
+                {% endif %}
+                <button type="submit" name="skip" class="btn-skip">Skip</button>
+                <button type="submit" name="review" class="btn-review">Review</button>
+                {% if index == total - 1 %}
+                    <button type="submit" name="finish" class="btn-submit">Finish</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</body>
+</html>

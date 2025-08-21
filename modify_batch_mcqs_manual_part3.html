@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Modify MCQs for Batch</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        h1 {
+            margin-bottom: 20px;
+        }
+        form {
+            max-width: 900px;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .section h2 {
+            margin-bottom: 10px;
+        }
+        .question-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        .question-list li {
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background: #f9f9f9;
+        }
+        .submit-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .back-link {
+            margin-top: 20px;
+            display: inline-block;
+        }
+        .reorder-btn {
+            cursor: pointer;
+            margin-left: 10px;
+            padding: 2px 6px;
+            font-size: 14px;
+        }
+        .option-list {
+            list-style: none;
+            padding-left: 20px;
+            margin-top: 5px;
+        }
+        .option-list li {
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+        .option-label {
+            font-weight: bold;
+            margin-right: 8px;
+            width: 40px;
+            display: inline-block;
+        }
+        .option-list li input.option-label-input {
+            width: 30px;
+            font-size: 1rem;
+            margin-right: 8px;
+            text-align: center;
+        }
+        .option-list li input.option-text {
+            flex-grow: 1;
+            font-size: 1rem;
+            padding: 2px 6px;
+            margin-right: 8px;
+        }
+        .mode-selection {
+            margin-bottom: 20px;
+        }
+        .mode-selection label {
+            margin-right: 20px;
+            font-weight: normal;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Modify MCQs for Batch: {{ batch.name }}</h1>
+    <div class="mode-selection">
+        <label><strong>Apply mode to all questions:</strong></label>
+        <label><input type="radio" name="apply_mode_all" value="change_id"> Change Question ID</label>
+        <label><input type="radio" name="apply_mode_all" value="change_options"> Change Options Only</label>
+        <label><input type="radio" name="apply_mode_all" value="change_both" checked> Change Both</label>
+    </div>
+    <form method="POST" id="modifyForm">
+        <input type="hidden" name="batch_id" value="{{ batch.id }}">
+        <div class="section">
+            <h2>MCQs</h2>
+            <ul class="question-list" id="mcqList">
+                {% for mcq in all_mcqs %}
+                <li data-mcq-id="{{ mcq.id }}">
+                    <label>
+                        <input type="checkbox" name="mcq_ids" value="{{ mcq.id }}"
+                        {% if mcq.id in assigned_mcq_ids %}checked{% endif %}>
+                        <strong>Q{{ loop.index }}:</strong>
+                        <input type="number" min="1" name="mcq_new_id_{{ mcq.id }}" value="{{ loop.index }}" style="width: 60px; font-size: 1rem; margin-left: 10px;" title="Set new question ID">
+                        <input type="text" name="mcq_question_{{ mcq.id }}" value="{{ mcq.question }}" style="width: 50%; font-size: 1rem; margin-left: 10px;" readonly>
+                    </label>
+                    <ul class="option-list" data-mcq-id="{{ mcq.id }}">
+                        {% set option_keys = ['a', 'b', 'c', 'd'] %}
+                        {% for option_text in mcq.options_list %}
+                        <li data-option="{{ option_keys[loop.index0] }}">
+                            <input type="text" class="option-label-input" name="mcq_option_label_{{ mcq.id }}_{{ option_keys[loop.index0] }}" value="{{ option_keys[loop.index0] }}" maxlength="2" />
+                            <input type="text" class="option-text" value="{{ option_text | replace(option_keys[loop.index0] ~ '. ', '') }}" />
+                        </li>
+                        {% endfor %}
+                    </ul>
+
+```
+            </li>
+            {% else %}
+            <li>No MCQs available.</li>
+            {% endfor %}
+        </ul>
+    </div>
+<button type="submit" class="submit-btn">Update MCQs</button>
+</form>
+
+{% if show_done_button %}
+<form method="POST" action="{{ url_for('assign_batch_timings', batch_id=batch.id) }}">
+    <button type="submit" name="action" value="done" class="submit-btn">Done</button>
+</form>
+{% endif %}
+
+<a href="{{ url_for('assign_batch_timings', batch_id=batch.id) }}" class="back-link">Back to Assign Batch Timings</a>
+```
+
+<script>
+function moveUp(button) {
+    const li = button.parentElement;
+    const prev = li.previousElementSibling;
+    if (prev) {
+        li.parentNode.insertBefore(li, prev);
+        updateQuestionNumbers();
+    }
+}
+
+function moveDown(button) {
+    const li = button.parentElement;
+    const next = li.nextElementSibling;
+    if (next) {
+        li.parentNode.insertBefore(next, li);
+        updateQuestionNumbers();
+    }
+}
+
+function updateQuestionNumbers() {
+    const mcqList = document.getElementById('mcqList');
+    const items = mcqList.querySelectorAll('li[data-mcq-id]');
+    items.forEach((item, index) => {
+        const label = item.querySelector('label strong');
+        if (label) {
+            label.textContent = 'Q' + (index + 1) + ':';
+        }
+    });
+}
+
+document.getElementById('modifyForm').addEventListener('submit', function(event) {
+    event.preventDefault(); // Prevent default form submission
+
+    const mcqList = document.getElementById('mcqList');
+    const mcqItems = mcqList.querySelectorAll('li[data-mcq-id]');
+
+    const applyMode = document.querySelector('input[name="apply_mode_all"]:checked')?.value || 'change_both';
+
+    const mcqsData = [];
+
+    mcqItems.forEach((item, index) => {
+        const mcqId = item.getAttribute('data-mcq-id');
+        const questionTextInput = item.querySelector('input[name="mcq_question_' + mcqId + '"]');
+        const questionText = questionTextInput ? questionTextInput.value.trim() : '';
+
+        const optionList = item.querySelector('ul.option-list');
+        const tempOptions = [];
+
+        optionList.querySelectorAll('li').forEach(optLi => {
+            const labelInput = optLi.querySelector('input.option-label-input');
+            const textInput = optLi.querySelector('input.option-text');
+            let label = labelInput ? labelInput.value.trim().toLowerCase() : '';
+            let text = textInput ? textInput.value.trim() : '';
+            if (label && text) {
+                tempOptions.push({ label, text });
+            }
+        });
+
+        if (applyMode === 'change_options') {
+            // Sort options by label (a, b, c, d)
+            tempOptions.sort((a, b) => a.label.localeCompare(b.label));
+        }
+        // else if change_both or change_id, preserve order as is
+
+        mcqsData.push({
+            mcqId: mcqId,
+            order: index + 1,
+            question: questionText,
+            options: tempOptions
+        });
+    });
+
+    // Create or update hidden input for mcqs_data
+    let mcqsDataInput = this.querySelector('input[name="mcqs_data"]');
+    if (!mcqsDataInput) {
+        mcqsDataInput = document.createElement('input');
+        mcqsDataInput.type = 'hidden';
+        mcqsDataInput.name = 'mcqs_data';
+        this.appendChild(mcqsDataInput);
+    }
+    mcqsDataInput.value = JSON.stringify(mcqsData);
+
+    // Submit the form
+    this.submit();
+});
+</script>
+
+<script>
+document.querySelectorAll('input[name="apply_mode_all"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const selectedValue = this.value;
+        // Since individual mcq_mode_<id> radios are removed, no need to update them
+        // This event listener can be removed or left empty
+    });
+});
+</script>
+
+</body>
+</html>

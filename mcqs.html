@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MCQs | NCET</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            padding: 30px;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            margin-bottom: 20px;
+        }
+        .mcq {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ccc;
+        }
+        .mcq h4 {
+            margin: 0 0 10px;
+        }
+        form {
+            margin-top: 10px;
+        }
+        ul.options {
+            list-style-type: none;
+            padding: 0;
+        }
+        ul.options li {
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .btn-submit {
+            margin-top: 10px;
+            background: #007bff;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-submit:hover {
+            background: #0056b3;
+        }
+        a.back-link {
+            display: inline-block;
+            margin-top: 20px;
+            text-decoration: none;
+            color: #007bff;
+        }
+        a.back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Multiple Choice Questions</h2>
+        {% if mcqs %}
+<a href="{{ url_for('mcq_solve_user', index=0) }}" class="btn-submit">Start Quiz</a>
+        {% else %}
+            <p>No MCQs available.</p>
+        {% endif %}
+        <a href="{{ url_for('user_dashboard') }}" class="back-link">← Back to Dashboard</a>
+    </div>
+</body>
+</html>

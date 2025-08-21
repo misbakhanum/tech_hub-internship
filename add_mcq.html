@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add MCQ | Admin Panel</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            padding: 30px;
+        }
+        .form-container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        label {
+            font-weight: bold;
+        }
+        .btn-submit {
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-submit:hover {
+            background: #218838;
+        }
+        a.back-link {
+            display: inline-block;
+            margin-top: 20px;
+            text-decoration: none;
+            color: #007bff;
+        }
+        a.back-link:hover {
+            text-decoration: underline;
+        }
+        .custom-dropdown {
+            position: relative;
+            width: 300px;
+            font-family: Arial, sans-serif;
+            margin-bottom: 15px;
+        }
+        
+        .dropdown-toggle {
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 6px;
+            background-color: #f9f9f9;
+            cursor: pointer;
+        }
+        
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            width: 100%;
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        
+        .dropdown-item {
+            padding: 8px 10px;
+            cursor: pointer;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f0f0f0;
+        }
+        
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Add New MCQ</h2>
+        <form method="POST" id="mcqForm">
+            <label>Question</label>
+            <input type="text" name="question" required>
+
+            <label>Option A</label>
+            <input type="text" name="option_a" id="option_a" required oninput="updateAnswerOptions()">
+
+            <label>Option B</label>
+            <input type="text" name="option_b" id="option_b" required oninput="updateAnswerOptions()">
+
+            <label>Option C</label>
+            <input type="text" name="option_c" id="option_c" required oninput="updateAnswerOptions()">
+
+            <label>Option D</label>
+            <input type="text" name="option_d" id="option_d" required oninput="updateAnswerOptions()">
+
+            <label>Correct Answer</label>
+            <select name="answer" id="answerSelect" required>
+                <option value="" disabled selected>Select correct option</option>
+            </select>
+
+            <label>Marks</label>
+            <input type="number" name="marks" min="0" value="{{ mcq.marks if mcq else 0 }}" required>
+
+            <label>Select Batch(es)</label>
+            <div class="custom-dropdown">
+                <div class="dropdown-toggle" onclick="toggleDropdown()">Select Batch(es)</div>
+                <div class="dropdown-menu" id="batchDropdown">
+                    {% for batch in batches %}
+                        <div class="dropdown-item" onclick="selectBatch('{{ batch.id }}', '{{ batch.name }}')">
+                            {{ batch.name }}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <input type="hidden" id="selectedBatchIds" name="selectedBatchIds" value="">
+
+            <button type="submit" class="btn-submit">Add MCQ</button>
+        </form>
+        <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
+    </div>
+    <script>
+        let selectedBatches = [];
+    
+        function toggleDropdown() {
+            const dropdown = document.getElementById('batchDropdown');
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+    
+        function selectBatch(id, name) {
+            const index = selectedBatches.findIndex(batch => batch.id === id);
+            if (index === -1) {
+                selectedBatches.push({ id, name });
+            } else {
+                selectedBatches.splice(index, 1);
+            }
+    
+            updateDropdownDisplay();
+            updateHiddenInput();
+        }
+    
+        function updateDropdownDisplay() {
+            const toggle = document.querySelector('.dropdown-toggle');
+            if (selectedBatches.length === 0) {
+                toggle.textContent = 'Select Batch(es)';
+            } else {
+                toggle.textContent = selectedBatches.map(b => b.name).join(', ');
+            }
+        }
+    
+        function updateHiddenInput() {
+            document.getElementById('selectedBatchIds').value = selectedBatches.map(b => b.id).join(',');
+        }
+
+        function updateAnswerOptions() {
+            const optionA = document.getElementById('option_a').value.trim();
+            const optionB = document.getElementById('option_b').value.trim();
+            const optionC = document.getElementById('option_c').value.trim();
+            const optionD = document.getElementById('option_d').value.trim();
+
+            const answerSelect = document.getElementById('answerSelect');
+            const currentValue = answerSelect.value;
+
+            // Clear existing options except the placeholder
+            answerSelect.innerHTML = '<option value="" disabled>Select correct option</option>';
+
+            // Add new options based on current option values
+            if (optionA) {
+                const opt = document.createElement('option');
+                opt.value = optionA;
+                opt.textContent = optionA;
+                answerSelect.appendChild(opt);
+            }
+            if (optionB) {
+                const opt = document.createElement('option');
+                opt.value = optionB;
+                opt.textContent = optionB;
+                answerSelect.appendChild(opt);
+            }
+            if (optionC) {
+                const opt = document.createElement('option');
+                opt.value = optionC;
+                opt.textContent = optionC;
+                answerSelect.appendChild(opt);
+            }
+            if (optionD) {
+                const opt = document.createElement('option');
+                opt.value = optionD;
+                opt.textContent = optionD;
+                answerSelect.appendChild(opt);
+            }
+
+            // Restore previous selection if still valid
+            if ([optionA, optionB, optionC, optionD].includes(currentValue)) {
+                answerSelect.value = currentValue;
+            } else {
+                answerSelect.value = "";
+            }
+        }
+
+        // Initialize answer options on page load
+        window.onload = function() {
+            updateAnswerOptions();
+        };
+
+        // Close dropdown if clicked outside
+        window.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('batchDropdown');
+            const toggle = document.querySelector('.dropdown-toggle');
+            if (!dropdown.contains(e.target) && !toggle.contains(e.target)) {
+                dropdown.style.display = 'none';
+            }
+        });
+    </script>
+    
+</body>
+</html>

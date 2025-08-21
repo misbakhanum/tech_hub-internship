@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Test Cases for Question {{ question.id }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { margin-bottom: 20px; }
+        .test-case { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+        .test-case h2 { margin-top: 0; }
+        pre { background-color: #f8f8f8; padding: 10px; border-radius: 3px; white-space: pre-wrap; }
+        .label { font-weight: bold; margin-top: 10px; }
+        .pass { color: green; font-weight: bold; }
+        .fail { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Test Cases for Question {{ question.id }}</h1>
+
+    <div class="test-case">
+        <h2>Visible Test Case
+            {% if passed_visible %}
+                <span class="pass">&#10004; Passed</span>
+            {% else %}
+                <span class="fail">&#10008; Failed</span>
+            {% endif %}
+        </h2>
+        <div class="label">Expected Output:</div>
+        <pre>{{ question.test_case_output or "N/A" }}</pre>
+        <div class="label">Your Output:</div>
+        <pre>{{ user_output_visible or "N/A" }}</pre>
+        {% if error_visible %}
+        <div class="label">Error:</div>
+        <pre>{{ error_visible }}</pre>
+        {% endif %}
+    </div>
+
+    {% if question.hidden_input and question.hidden_output %}
+    <div class="test-case">
+        <h2>Hidden Test Case
+            {% if passed_hidden %}
+                <span class="pass">&#10004; Passed</span>
+            {% else %}
+                <span class="fail">&#10008; Failed</span>
+            {% endif %}
+        </h2>
+        <div class="label">Expected Output:</div>
+        <pre>{{ question.hidden_output or "N/A" }}</pre>
+        <div class="label">Your Output:</div>
+        <pre>{{ user_output_hidden or "N/A" }}</pre>
+        {% if error_hidden %}
+        <div class="label">Error:</div>
+        <pre>{{ error_hidden }}</pre>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        <label for="code">Enter your code to test:</label><br>
+        <textarea id="code" name="code" rows="15" cols="80">{{ user_code or '' }}</textarea><br>
+        <button type="submit">Run Test Cases</button>
+    </form>
+</body>
+</html>

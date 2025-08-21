@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Assign Batch Timings</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5; /* Light gray background */
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 40px; /* More padding at the top */
+        }
+        .container {
+            background: #ffffff; /* White background for the form container */
+            padding: 40px 50px;
+            border-radius: 12px; /* Slightly more rounded corners */
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1); /* Softer, deeper shadow */
+            max-width: 850px; /* Wider container */
+            width: 100%;
+            color: #333;
+            box-sizing: border-box; /* Include padding in width */
+        }
+        h1 {
+            margin-bottom: 30px;
+            color: #2c3e50; /* Darker heading color */
+            text-align: center;
+            font-weight: 700;
+            font-size: 28px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="date"],
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+            color: #333;
+            transition: border-color 0.3s ease;
+        }
+        .form-group input[type="text"]:focus,
+        .form-group input[type="date"]:focus,
+        .form-group select:focus {
+            border-color: #007bff; /* Highlight on focus */
+            outline: none;
+        }
+        .time-ampm-group {
+            display: flex;
+            gap: 15px; /* Spacing between time and AM/PM */
+            margin-bottom: 20px;
+        }
+        .time-ampm-group > div {
+            flex: 1; /* Distribute space evenly */
+        }
+        .button-group {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .button-group button {
+            padding: 14px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 17px;
+            font-weight: 600;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            flex: 1; /* Make buttons take equal width */
+        }
+        .button-group button[value="save"] {
+            background-color: #28a745; /* Green for save */
+            color: white;
+        }
+        .button-group button[value="save"]:hover {
+            background-color: #218838;
+            transform: translateY(-2px);
+        }
+        .button-group button[value="include_questions"] {
+            background-color: #007bff; /* Blue for include questions */
+            color: white;
+        }
+        .button-group button[value="include_questions"]:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+        }
+        .button-group button[value="done"] {
+            background-color: #6c757d; /* Gray for done */
+            color: white;
+        }
+        .button-group button[value="done"]:hover {
+            background-color: #5a6268;
+            transform: translateY(-2px);
+        }
+        .flash-messages {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0 0;
+            text-align: center;
+        }
+        .flash-messages li {
+            padding: 10px 20px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .flash-messages .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .flash-messages .warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        .flash-messages .danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Assign Timings for Batch: {{ batch.name }}</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flash-messages">
+                    {% for category, message in messages %}
+                        <li class="{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST">
+            <div class="form-group">
+                <label for="test_title">Test Title:</label>
+                <input type="text" id="test_title" name="test_title" value="{{ batch.test_title or '' }}" placeholder="e.g., Mid-Term Assessment">
+            </div>
+
+            <div class="form-group">
+                <label for="start_date">Test Start Date:</label>
+                <input type="date" id="start_date" name="start_date"
+                       value="{{ batch.test_start_time.strftime('%Y-%m-%d') if batch.test_start_time else '' }}">
+            </div>
+            <div class="form-group time-ampm-group">
+                <div>
+                    <label for="start_time">Test Start Time:</label>
+                    <input type="text" id="start_time" name="start_time" value="{{ batch.test_start_time.strftime('%I:%M') if batch.test_start_time else '' }}" placeholder="HH:MM">
+                </div>
+                <div>
+                    <label for="start_ampm">Test Start AM/PM:</label>
+                    <select id="start_ampm" name="start_ampm">
+                        <option value="AM" {% if batch.test_start_time and batch.test_start_time.strftime('%p') == 'AM' %}selected{% endif %}>AM</option>
+                        <option value="PM" {% if batch.test_start_time and batch.test_start_time.strftime('%p') == 'PM' %}selected{% endif %}>PM</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="end_date">Test End Date:</label>
+                <input type="date" id="end_date" name="end_date"
+                       value="{{ batch.test_end_time.strftime('%Y-%m-%d') if batch.test_end_time else '' }}">
+            </div>
+            <div class="form-group time-ampm-group">
+                <div>
+                    <label for="end_time">Test End Time:</label>
+                    <input type="text" id="end_time" name="end_time" value="{{ batch.test_end_time.strftime('%I:%M') if batch.test_end_time else '' }}" placeholder="HH:MM">
+                </div>
+                <div>
+                    <label for="end_ampm">Test End AM/PM:</label>
+                    <select id="end_ampm" name="end_ampm">
+                        <option value="AM" {% if batch.test_end_time and batch.test_end_time.strftime('%p') == 'AM' %}selected{% endif %}>AM</option>
+                        <option value="PM" {% if batch.test_end_time and batch.test_end_time.strftime('%p') == 'PM' %}selected{% endif %}>PM</option>
+                    </select>
+                </div>
+            </div>
+
+            <h2>MCQ Section Timings</h2>
+            <input type="hidden" id="mcq_start_date" name="mcq_start_date"
+                   value="{{ batch.test_start_time.strftime('%Y-%m-%d') if batch.test_start_time else '' }}">
+            <div class="form-group time-ampm-group">
+                <div>
+                    <label for="mcq_start_time">MCQ Start Time:</label>
+                    <input type="text" id="mcq_start_time" name="mcq_start_time" value="{{ batch.mcq_start_time.strftime('%I:%M') if batch.mcq_start_time else '' }}" placeholder="HH:MM">
+                </div>
+                <div>
+                    <label for="mcq_start_ampm">MCQ Start AM/PM:</label>
+                    <select id="mcq_start_ampm" name="mcq_start_ampm">
+                        <option value="AM" {% if batch.mcq_start_time and batch.mcq_start_time.strftime('%p') == 'AM' %}selected{% endif %}>AM</option>
+                        <option value="PM" {% if batch.mcq_start_time and batch.mcq_start_time.strftime('%p') == 'PM' %}selected{% endif %}>PM</option>
+                    </select>
+                </div>
+            </div>
+
+            <input type="hidden" id="mcq_end_date" name="mcq_end_date"
+                   value="{{ batch.test_end_time.strftime('%Y-%m-%d') if batch.test_end_time else '' }}">
+            <div class="form-group time-ampm-group">
+                <div>
+                    <label for="mcq_end_time">MCQ End Time:</label>
+                    <input type="text" id="mcq_end_time" name="mcq_end_time" value="{{ batch.mcq_end_time.strftime('%I:%M') if batch.mcq_end_time else '' }}" placeholder="HH:MM">
+                </div>
+                <div>
+                    <label for="mcq_end_ampm">MCQ End AM/PM:</label>
+                    <select id="mcq_end_ampm" name="mcq_end_ampm">
+                        <option value="AM" {% if batch.mcq_end_time and batch.mcq_end_time.strftime('%p') == 'AM' %}selected{% endif %}>AM</option>
+                        <option value="PM" {% if batch.mcq_end_time and batch.mcq_end_time.strftime('%p') == 'PM' %}selected{% endif %}>PM</option>
+                    </select>
+                </div>
+            </div>
+
+            <h2>Coding Section Timings</h2>
+            <input type="hidden" id="coding_start_date" name="coding_start_date"
+                   value="{{ batch.test_start_time.strftime('%Y-%m-%d') if batch.test_start_time else '' }}">
+            <div class="form-group time-ampm-group">
+                <div>
+                    <label for="coding_start_time">Coding Start Time:</label>
+                    <input type="text" id="coding_start_time" name="coding_start_time" value="{{ batch.coding_start_time.strftime('%I:%M') if batch.coding_start_time else '' }}" placeholder="HH:MM">
+                </div>
+                <div>
+                    <label for="coding_start_ampm">Coding Start AM/PM:</label>
+                    <select id="coding_start_ampm" name="coding_start_ampm">
+                        <option value="AM" {% if batch.coding_start_time and batch.coding_start_time.strftime('%p') == 'AM' %}selected{% endif %}>AM</option>
+                        <option value="PM" {% if batch.coding_start_time and batch.coding_start_time.strftime('%p') == 'PM' %}selected{% endif %}>PM</option>
+                    </select>
+                </div>
+            </div>
+
+            <input type="hidden" id="coding_end_date" name="coding_end_date"
+                   value="{{ batch.test_end_time.strftime('%Y-%m-%d') if batch.test_end_time else '' }}">
+            <div class="form-group time-ampm-group">
+                <div>
+                    <label for="coding_end_time">Coding End Time:</label>
+                    <input type="text" id="coding_end_time" name="coding_end_time" value="{{ batch.coding_end_time.strftime('%I:%M') if batch.coding_end_time else '' }}" placeholder="HH:MM">
+                </div>
+                <div>
+                    <label for="coding_end_ampm">Coding End AM/PM:</label>
+                    <select id="coding_end_ampm" name="coding_end_ampm">
+                        <option value="AM" {% if batch.coding_end_time and batch.coding_end_time.strftime('%p') == 'AM' %}selected{% endif %}>AM</option>
+                        <option value="PM" {% if batch.coding_end_time and batch.coding_end_time.strftime('%p') == 'PM' %}selected{% endif %}>PM</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" name="action" value="save">Set</button>
+                <button type="submit" name="action" value="include_questions">Include Questions</button>
+                <button type="submit" name="action" value="done">Done</button>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

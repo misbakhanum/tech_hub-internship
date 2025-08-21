@@ -1,0 +1,34 @@
+<form method="POST" action="{{ url_for('modify_batch_mcqs', batch_id=batch.id) }}" id="mcq_form">
+    {% for mcq in all_mcqs %}
+    <div class="mcq-container" id="mcq_{{ mcq.id }}">
+        <h3>Edit MCQ {{ loop.index }}</h3>
+
+        <input type="hidden" name="mcq_ids" value="{{ mcq.id }}">
+
+        <label>Question:</label><br>
+        <input type="text" name="mcq_question_{{ mcq.id }}" value="{{ mcq.question }}"><br><br>
+
+        <label>Correct Option:</label><br>
+        <select name="mcq_correct_option_{{ mcq.id }}">
+            <option value="a" {% if mcq.answer and 'a' in mcq.answer %}selected{% endif %}>a</option>
+            <option value="b" {% if mcq.answer and 'b' in mcq.answer %}selected{% endif %}>b</option>
+            <option value="c" {% if mcq.answer and 'c' in mcq.answer %}selected{% endif %}>c</option>
+            <option value="d" {% if mcq.answer and 'd' in mcq.answer %}selected{% endif %}>d</option>
+        </select><br><br>
+
+        <label>Options:</label>
+        <ul id="mcq_option_list_{{ mcq.id }}">
+            {% for option in mcq.options_list %}
+            <li>
+                <input class="option-label-input" value="{{ option[0] if option else '' }}" placeholder="a">
+                <input class="option-text" value="{{ option[3:] if option else '' }}" placeholder="Option text">
+            </li>
+            {% endfor %}
+        </ul>
+
+        <input type="hidden" id="mcq_options_{{ mcq.id }}" name="mcq_options_{{ mcq.id }}">
+
+        <button type="button" class="update-mcq-btn" data-mcq-id="{{ mcq.id }}">Update MCQ</button>
+    </div>
+    {% endfor %}
+</form>
